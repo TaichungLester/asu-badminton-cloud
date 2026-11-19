@@ -1,0 +1,114 @@
+:root {
+  --pixel-cream: #fff4dc;
+  --pixel-edge: #d19b74;
+  --pixel-ink: #39291d;
+  --pixel-cut: polygon(4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px,
+    100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%,
+    4px 100%, 4px calc(100% - 4px), 0 calc(100% - 4px), 0 4px, 4px 4px);
+}
+
+.brand-mark { border-radius: 0; clip-path: var(--pixel-cut); box-shadow: inset 0 -4px #c94715; }
+.session-stats { border-radius: 3px; box-shadow: 3px 3px #ead5bf; }
+.board-tabs { gap: 5px; border-bottom: 2px solid var(--pixel-edge); }
+.board-tabs button { padding-inline: 10px; border: 2px solid transparent; border-bottom-width: 0; }
+.board-tabs button[aria-selected="true"] { border-color: var(--pixel-edge); background: #ffe9ce; }
+
+.pixel-court-card {
+  min-width: 0; border: 2px solid var(--pixel-edge); border-radius: 4px; box-shadow: 3px 3px #ead5bf;
+}
+.pixel-court-card .court-heading { padding-block: 9px; background: #fff6e8; }
+.pixel-court-content { padding: 8px; }
+.pixel-arena {
+  position: relative; isolation: isolate; aspect-ratio: 1.65; overflow: hidden;
+  border: 2px solid #305541; border-radius: 2px;
+  background: #3d795c var(--arena-scene, url("/pixel-court.webp")) center / 100% 100%;
+  image-rendering: pixelated;
+}
+.pixel-arena .court-team {
+  position: absolute; z-index: 1; left: 3.4%; padding: 2px 4px; border-radius: 1px;
+  border: 1px solid #724728; font-size: clamp(8px, 2vw, 12px); white-space: nowrap;
+}
+.pixel-side-a { top: 35%; }
+.pixel-arena .pixel-side-b { top: 64%; background: #e2eeff; color: #244879; border-color: #305681; }
+.pixel-court-empty {
+  position: absolute; z-index: 1; top: 39%; inset-inline: 0; width: max-content;
+  margin-inline: auto; padding: 4px 9px; background: #183a2ef0; color: #fff1d3; font-size: 13px;
+}
+.pixel-player { min-width: 0; text-align: center; }
+.pixel-on-court {
+  position: absolute; z-index: 2; bottom: var(--court-y); left: var(--court-x);
+  width: 28%; transform: translateX(-50%);
+}
+.pixel-position-0 { --court-x: 32%; --court-y: 55%; --swing-time: 0s; }
+.pixel-position-1 { --court-x: 71%; --court-y: 56%; --swing-time: -1.1s; }
+.pixel-position-2 { --court-x: 32%; --court-y: 9%; --swing-time: -.7s; }
+.pixel-position-3 { --court-x: 70%; --court-y: 11%; --swing-time: -1.9s; }
+.pixel-player-name {
+  display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  vertical-align: middle; color: var(--pixel-ink); background: var(--pixel-cream);
+  padding: 1px 5px; border: 1px solid #56402a; box-shadow: 1px 1px #241d16;
+  font-size: clamp(11px, 3vw, 14px); font-weight: 800; line-height: 1.35;
+}
+.pixel-player-self .pixel-player-name { background: #ffd190; border-color: #7e350e; }
+.pixel-team-a .pixel-player-name { border-bottom: 3px solid #d65e32; }
+.pixel-team-b .pixel-player-name { border-bottom: 3px solid #4380ca; }
+.pixel-doll {
+  position: relative; display: block; width: 56px; height: 64px; margin: 0 auto;
+  filter: drop-shadow(1px 1px #382b24);
+}
+.pixel-doll::before {
+  content: ""; position: absolute; left: 18%; bottom: 0;
+  width: 64%; height: 4px; border-radius: 50%; background: #131a1a4d;
+}
+.pixel-doll-sprite {
+  position: absolute; inset: 0;
+  background: url("/badminton-chibi-players.png")
+    calc(var(--pixel-column, 0) * 100% / 7) calc(var(--pixel-row, 0) * 100% / 7) / 800% 800% no-repeat;
+  image-rendering: pixelated;
+}
+.pixel-shuttle {
+  position: absolute; z-index: 3; top: 43%; left: 50%; width: 10px; height: 7px; background: #fff8df;
+  clip-path: polygon(0 0, 70% 25%, 100% 40%, 100% 65%, 70% 75%, 0 100%);
+}
+.pixel-bench { margin-top: 8px; padding: 7px; border: 1px solid #e5bfa0; background: #fff3e3; }
+.pixel-queue-title { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 13px; }
+.pixel-queue-title span { color: var(--orange-ink); font-weight: 800; font-variant-numeric: tabular-nums; }
+.round-countdown {
+  display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+  margin-bottom: .5rem; padding: .4rem .65rem; border-radius: .4rem;
+  color: #653600; background: #fff0cd; font-size: .875rem; font-variant-numeric: tabular-nums;
+}
+.round-countdown button {
+  min-height: 44px; padding: .25rem .9rem; border-radius: .35rem; background: #653600; color: #fff;
+}
+.round-countdown button:disabled { opacity: .55; }
+.pixel-bench-slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-top: 6px; }
+.pixel-seat, .pixel-seat-empty { min-width: 0; text-align: center; }
+.pixel-seat-empty {
+  display: grid; place-items: center; min-height: 61px; border: 1px dashed #bd9475;
+  color: var(--muted); font-size: 11px; background: #fff8ee;
+}
+.pixel-seated .pixel-player-name { font-size: 11px; }
+.pixel-seated .pixel-doll { width: 42px; height: 48px; }
+.pixel-remove { min-height: 31px; color: var(--orange-ink); font-size: 11px; text-decoration: underline; }
+.pixel-player-details { margin-top: 6px; color: var(--muted); font-size: 12px; }
+.pixel-player-details summary { width: fit-content; cursor: pointer; padding: 3px 0; }
+.pixel-player-details li { overflow-wrap: anywhere; }
+#courtsContainer .pixel-court-card button[onclick^="joinWaiting("] { border: 1px solid #cb5422; border-radius: 2px; background: #ffe0c3; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .pixel-arena-rally .pixel-on-court .pixel-doll { animation: pixel-swing 2.8s steps(2, end) var(--swing-time) 2; }
+  .pixel-arena .pixel-entering .pixel-doll { animation: pixel-run-in .55s steps(4, end); }
+  .pixel-shuttle { animation: pixel-shuttle-flight 2.8s steps(13, end) 2; }
+}
+@keyframes pixel-swing { 0%, 55%, 100% { transform: none; } 28%, 82% { transform: translate(2px, -3px) rotate(-5deg); } }
+@keyframes pixel-run-in { from { transform: translateX(27px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes pixel-shuttle-flight { 0%, 100% { transform: translate(-50px, 24px) rotate(-15deg); } 50% { transform: translate(54px, -24px) rotate(165deg); } }
+
+@media (max-width: 600px) {
+  .pixel-arena { aspect-ratio: 1.43; }
+  .board-tabs button { padding-inline: 7px; }
+}
+@media (max-width: 360px) {
+  .pixel-on-court .pixel-doll { width: 42px; height: 48px; }
+}

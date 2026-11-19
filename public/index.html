@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>阿蘇羽球現場排位系統</title>
+  <link rel="icon" href="/badminton-chibi-portraits.png" type="image/png">
+
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="阿蘇羽球現場排位系統">
+
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/ocean.css">
+  <link rel="stylesheet" href="/pixel-court.css">
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans pb-20">
+
+  <header class="site-header pt-safe">
+    <div class="site-shell site-brand">
+      <div class="flex items-center gap-2">
+        <span class="brand-mark" aria-hidden="true">B</span>
+        <h1>阿蘇羽球現場排位系統</h1>
+      </div>
+      <p id="connectionStatus" role="status">連線中</p>
+    </div>
+  </header>
+
+  <main class="site-shell board">
+    <section class="session-hero" aria-labelledby="roomNameDisplay">
+      <div class="session-summary">
+        <span id="sessionStatusBadge" class="session-status">尚未開局</span>
+        <h2 id="roomNameDisplay">今日球局</h2>
+        <p id="sessionCourtCount" hidden></p>
+        <div class="hero-actions">
+          <button data-check-in hidden onclick="openCheckInModal()" class="hero-primary">我要報到</button>
+          <button id="randomQueueButton" type="button" hidden onclick="joinRandomQueue()" class="hero-primary" aria-describedby="randomQueueResult">
+            <span id="randomQueueDie" class="draw-icon" aria-hidden="true">⚄</span> 隨機排隊
+          </button>
+          <button onclick="openQrModal()" aria-label="掃碼區">分享 QR Code</button>
+        </div>
+        <p id="randomQueueResult" class="draw-result" role="status" hidden></p>
+      </div>
+    </section>
+
+    <section id="roomStats" class="session-stats" aria-label="球局即時統計">
+      <div><span>已報到</span><p><strong id="statTotal">0</strong> <small>/ <span id="statMaxLimit">--</span></small></p></div>
+      <div><span>上場</span><p><strong id="statPlaying">0</strong></p></div>
+      <div><span>候場</span><p><strong id="statWaiting">0</strong></p></div>
+      <div><span>休息</span><p><strong id="statIdle">0</strong></p></div>
+    </section>
+
+    <div class="board-tools flex items-center gap-2 flex-wrap">
+        <button id="setupButton" hidden onclick="handleSetupClick()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 px-3 py-1.5 rounded-lg text-xs font-bold transition shadow-sm">
+          ⚙️ 設局
+        </button>
+        <button data-admin-room hidden onclick="renameRoom()" class="bg-emerald-900 px-3 py-1.5 rounded-lg text-xs font-bold">改球局名稱</button>
+        <button data-admin-room hidden onclick="handleEndClick()" class="bg-rose-600 hover:bg-rose-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition shadow-sm">
+          🔴 結束球局
+        </button>
+
+        <button id="adminButton" onclick="toggleAdmin()" class="bg-emerald-900 px-3 py-1.5 rounded-lg text-xs font-bold">管理員登入</button>
+        <button type="button" onclick="openArchives()" class="bg-indigo-600 px-3 py-1.5 rounded-lg text-xs font-bold">戰績備份</button>
+        <button id="archiveSaveButton" hidden type="button" onclick="saveCurrentArchive()" class="bg-emerald-900 px-3 py-1.5 rounded-lg text-xs font-bold">存戰績到手機</button>
+        <button id="activityButton" hidden onclick="openActivity()" class="bg-indigo-600 px-3 py-1.5 rounded-lg text-xs font-bold">操作紀錄</button>
+        <button id="resultsButton" hidden type="button" onclick="openResults()" class="bg-indigo-600 px-3 py-1.5 rounded-lg text-xs font-bold">更正勝負</button>
+        <button id="myHistoryButton" hidden type="button" onclick="openMyHistory()" class="bg-indigo-600 px-3 py-1.5 rounded-lg text-xs font-bold">我的球局紀錄</button>
+        <div id="roomIdentity" class="flex flex-wrap items-center gap-1.5 bg-emerald-800 px-3 py-1.5 rounded-lg text-sm">
+          <span class="text-emerald-200 text-xs">身分：</span>
+          <span id="identityAvatar" class="pixel-avatar" aria-hidden="true" hidden></span>
+          <span id="currentUserNameDisplay" class="font-bold text-white bg-emerald-900 px-2 py-0.5 rounded text-xs">未報到</span>
+          <button id="nicknameButton" hidden onclick="openNicknameEditor()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1 rounded text-xs font-semibold transition">
+            改暱稱／等級／頭貼
+          </button>
+          <button id="withdrawOwnButton" hidden type="button" onclick="withdrawOwnCheckIn()" class="bg-rose-600 text-white px-2.5 py-1 rounded text-xs font-semibold">自行取消報到</button>
+        </div>
+      </div>
+
+    <div id="roomBoardTabs" class="board-tabs" role="tablist" aria-label="球局看板" hidden>
+      <button id="courtBoardTab" type="button" role="tab" aria-selected="true" aria-controls="courtBoard">場地看板</button>
+      <button id="registeredTab" type="button" role="tab" aria-selected="false" aria-controls="registeredSection" tabindex="-1">報到名單</button>
+      <button id="messagesTab" type="button" role="tab" aria-selected="false" aria-controls="messagesSection" tabindex="-1">留言區</button>
+    </div>
+
+    <section id="courtBoard" class="court-board" role="tabpanel" aria-labelledby="courtBoardTab" tabindex="0">
+      <button data-admin-room hidden onclick="handleAddCourtClick()" class="add-court text-sm bg-slate-800 hover:bg-slate-700 text-white px-3.5 py-1.5 rounded-lg font-medium transition shadow-sm">
+        🔒 + 新增場地
+      </button>
+
+      <div id="courtsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- 動態生成場地卡片 -->
+      </div>
+
+      <section id="idleSection" class="bg-white p-4 rounded-xl shadow-sm border border-slate-200" hidden>
+        <div class="mb-3">
+          <h2 class="text-lg font-bold text-slate-700">☕ 閒置休息區（自由排隊）</h2>
+          <p class="text-xs text-slate-500">選擇上方場地加入待上場名單。</p>
+        </div>
+        <div id="idlePlayersContainer" class="flex flex-wrap gap-2 min-h-[52px] p-3 bg-slate-50 rounded-lg border border-dashed border-slate-300 items-center"></div>
+      </section>
+    </section>
+
+    <section id="registeredSection" class="bg-white p-4 rounded-xl shadow-sm border border-slate-200" role="tabpanel" aria-labelledby="registeredTab" tabindex="0" hidden>
+      <div class="flex justify-between items-center mb-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-700 flex items-center gap-2">
+            <span>📋 已報到球友總名單</span>
+            <span id="registeredCountBadge" class="text-xs bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">0 人</span>
+          </h2>
+          <p class="text-xs text-slate-500">同一瀏覽器會記住報到身分。</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="checkInToggleButton" data-admin-room hidden onclick="toggleCheckIn()" class="bg-amber-500 text-slate-950 text-sm px-3 py-2 rounded-lg font-semibold shadow-sm transition">
+            截止報到
+          </button>
+          <button data-open-room hidden onclick="openQrModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm px-3 py-2 rounded-lg font-semibold shadow-sm transition">
+            📷 產生 QR Code
+          </button>
+          <button data-check-in hidden onclick="openCheckInModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm px-3 py-2 rounded-lg font-semibold shadow-sm transition">
+            📱 手動報到
+          </button>
+        </div>
+      </div>
+
+      <div id="publicRegisteredList" class="flex flex-wrap gap-2 min-h-[52px] p-3 bg-slate-50 rounded-lg border border-dashed border-slate-300 items-center">
+        <!-- 動態生成公開報到球員標籤 -->
+      </div>
+    </section>
+
+    <section id="messagesSection" class="room-messages" role="tabpanel" aria-labelledby="messagesTab" tabindex="0" hidden>
+      <form id="messageForm" class="message-composer" onsubmit="event.preventDefault(); sendRoomMessage()" hidden>
+        <label for="messageText">留一句話</label>
+        <textarea id="messageText" rows="3" maxlength="280" placeholder="約球、打招呼或分享好球" required></textarea>
+        <button id="messageSend" type="submit">送出留言</button>
+      </form>
+      <p id="messagePostHint" class="message-empty">報到後即可留言。</p>
+      <div id="messageList" class="message-list" aria-label="球局留言"></div>
+    </section>
+
+    <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+      <button id="levelGuideToggle" type="button" class="guide-toggle w-full px-4 py-2.5 flex justify-between items-center text-sm font-bold" aria-expanded="false" aria-controls="levelGuideContent" onclick="toggleLevelGuide()">
+        <span>羽球程度分級參考</span>
+        <span id="guideArrowIcon" aria-hidden="true">▸</span>
+      </button>
+      <div id="levelGuideContent" class="hidden p-4 bg-slate-50 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-slate-700">
+        <div class="p-2.5 bg-white rounded border border-slate-200 shadow-sm">
+          <strong class="text-emerald-700 block mb-1">🌱 初級 (Lv. 1 ~ 3)</strong>
+          <p class="text-slate-500">剛接觸羽球，基本揮拍與發球學習中，能進行簡單對托，跑動與步伐尚在建立。</p>
+        </div>
+        <div class="p-2.5 bg-white rounded border border-slate-200 shadow-sm">
+          <strong class="text-amber-700 block mb-1">⚡ 中級 (Lv. 4 ~ 6)</strong>
+          <p class="text-slate-500">掌握基本高遠球、切球、殺球。能進行常態雙打對抗，理解跑位與基本攻防概念。</p>
+        </div>
+        <div class="p-2.5 bg-white rounded border border-slate-200 shadow-sm">
+          <strong class="text-rose-700 block mb-1">🔥 高級 / 競技 (Lv. 7 ~ 9)</strong>
+          <p class="text-slate-500">具備流暢的步伐與強力殺球能力，戰術意識強烈，常參與校隊或社會組羽球賽事。</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="playerFeedback" class="player-feedback" role="status" aria-atomic="true">
+    <span id="playerFeedbackIcon" aria-hidden="true"></span>
+    <span id="playerFeedbackMessage"></span>
+  </div>
+
+  <!-- 1. 管理員開局設定彈窗 (預設 display: none) -->
+  <div id="setupModal" style="display:none;" class="fixed inset-0 overflow-y-auto bg-slate-900/60 backdrop-blur-sm z-50 items-center justify-center p-4">
+    <div class="bg-white max-h-full overflow-y-auto rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+          <span>⚙️ 羽球局開局設定</span>
+        </h3>
+        <button onclick="closeSetupModal()" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+      </div>
+      <p class="text-xs text-slate-500">設定場地及報到人數。球局由管理員手動結束。</p>
+
+      <div class="space-y-3">
+        <div>
+          <label for="setupRoomName" class="block text-xs font-semibold text-slate-700 mb-1">球局名稱（選填）</label>
+          <input id="setupRoomName" maxlength="32" placeholder="今日球局" class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">今日開放場地總數：</label>
+          <input id="setupCourtCount" type="number" min="1" max="10" value="3" oninput="renderSetupCourtNames()" class="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">今日報到人數上限：</label>
+          <input id="setupMaxPlayers" type="number" min="4" max="100" value="16" class="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-emerald-500" />
+        </div>
+        <details class="rounded-lg border p-3">
+          <summary class="cursor-pointer text-sm font-semibold">場地名稱（選填）</summary>
+          <p class="mt-2 text-xs text-slate-600">留白會使用預設名稱。</p>
+          <div id="setupCourtNames" class="mt-2 space-y-2"></div>
+        </details>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeSetupModal()" class="px-4 py-2 border rounded-lg text-sm text-slate-600">取消</button>
+        <button onclick="saveSessionSetup()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-lg text-sm shadow-sm">儲存並正式開局</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. QR Code 掃碼專用彈窗 -->
+  <div id="qrModal" role="dialog" aria-modal="true" aria-labelledby="qrTitle" style="display:none;" class="player-modal fixed inset-0 overflow-y-auto bg-slate-900/60 backdrop-blur-sm z-50 items-center justify-center p-4">
+    <div class="bg-white max-h-full overflow-y-auto rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4 text-center">
+      <div class="flex justify-between items-center">
+        <h3 id="qrTitle" class="text-lg font-bold text-slate-800 flex items-center gap-2">
+          <span>📷 網址 QR Code</span>
+        </h3>
+        <button onclick="closeQrModal()" aria-label="關閉掃碼區" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+      </div>
+      <p class="text-xs text-slate-500">用另一支手機的相機掃描 QR Code 開啟網頁。</p>
+      <div id="qrChoices" class="flex flex-wrap justify-center gap-2">
+        <button id="qrHomeChoice" type="button" onclick="selectQr('home')" aria-pressed="false" class="rounded-lg border px-3 py-2 text-sm aria-pressed:bg-indigo-600 aria-pressed:text-white">系統首頁</button>
+        <button id="qrRoomChoice" type="button" onclick="selectQr('room')" aria-pressed="false" hidden class="rounded-lg border px-3 py-2 text-sm aria-pressed:bg-indigo-600 aria-pressed:text-white">本球局</button>
+        <button id="qrDeployChoice" type="button" onclick="selectQr('deploy')" aria-pressed="false" class="rounded-lg border px-3 py-2 text-sm aria-pressed:bg-indigo-600 aria-pressed:text-white">另開球團</button>
+      </div>
+
+      <div class="bg-slate-50 p-6 rounded-xl border border-dashed border-slate-300 flex flex-col items-center justify-center space-y-3">
+
+        <img id="qrImage" width="224" height="224" alt="網址 QR Code" class="w-56 h-56 max-w-full rounded-lg bg-white">
+        <a id="qrUrlDisplay" class="text-xs text-emerald-700 underline break-all"></a>
+        <p id="qrLocalNote" class="text-xs text-amber-800">本機預覽網址，只能在開發裝置上使用。</p>
+        <a id="qrDeployLink" hidden href="https://deploy.workers.cloudflare.com/?url=https%3A%2F%2Fgithub.com%2FTaichungLester%2Fasu-badminton-cloud" target="_blank" rel="noopener" class="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-bold text-white hover:bg-emerald-800">前往 Cloudflare 一鍵部署</a>
+        <p id="qrDeployHelp" hidden class="text-xs text-slate-600">新團主用自己的 Cloudflare 帳號部署，並連接 GitHub 或 GitLab。部署完成就有自己的開局網址。</p>
+      </div>
+
+      <button id="qrCheckIn" hidden onclick="openCheckInModal(); closeQrModal();" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 rounded-lg text-sm shadow-sm transition">
+        直接手動填寫報到
+      </button>
+    </div>
+  </div>
+
+  <!-- 3. 球友報到彈窗 -->
+  <div id="checkInModal" style="display:none;" class="player-modal fixed inset-0 overflow-y-auto bg-slate-900/60 backdrop-blur-sm z-50 items-center justify-center p-4">
+    <div class="bg-white max-h-full overflow-y-auto rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4 text-center">
+      <div class="flex justify-between items-center">
+        <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+          <span>📱 球友報到填寫</span>
+        </h3>
+        <button onclick="closeCheckInModal()" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+      </div>
+
+      <p class="text-xs text-slate-500">目前已報到：<strong id="modalRegisteredCount">0</strong> / <span id="modalMaxLimit">--</span> 人</p>
+
+      <div class="space-y-3 text-left">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">您的暱稱：</label>
+          <input id="checkInName" type="text" maxlength="32" autocomplete="nickname" placeholder="例如：小明" class="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">羽球程度：</label>
+          <select id="checkInLevel" class="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-emerald-500 bg-white">
+            <option value="Lv.1 初學">Lv.1 初學</option>
+            <option value="Lv.3 基礎">Lv.3 基礎</option>
+            <option value="Lv.5 中級" selected>Lv.5 中級</option>
+            <option value="Lv.7 高階">Lv.7 高階</option>
+            <option value="Lv.9 專業">Lv.9 專業</option>
+          </select>
+        </div>
+        <fieldset class="avatar-picker">
+          <legend>像素頭貼（64 款）</legend>
+          <div id="checkInAvatars"></div>
+        </fieldset>
+      </div>
+
+      <div class="pt-2">
+        <button onclick="submitCheckIn()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-lg text-sm shadow-sm transition">
+          確認送出，完成報到！
+        </button>
+      </div>
+
+
+    </div>
+  </div>
+
+  <!-- 4. 管理員密碼驗證彈窗 -->
+  <div id="adminModal" style="display:none;" class="fixed inset-0 overflow-y-auto bg-slate-900/60 backdrop-blur-sm z-50 items-center justify-center p-4">
+    <div class="bg-white max-h-full overflow-y-auto rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+          <span>🔒 管理員權限驗證</span>
+        </h3>
+        <button onclick="closeAdminModal()" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+      </div>
+      <div>
+        <input id="adminPasswordInput" type="password" autocomplete="current-password" onkeydown="if (event.key === 'Enter') verifyAdminPassword()" placeholder="請輸入團主管理密鑰" class="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-amber-500" />
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeAdminModal()" class="px-4 py-2 border rounded-lg text-sm text-slate-600">取消</button>
+        <button onclick="verifyAdminPassword()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-4 py-2 rounded-lg text-sm shadow-sm">確認通過</button>
+      </div>
+    </div>
+  </div>
+
+
+  <div id="nicknameModal" role="dialog" aria-modal="true" aria-labelledby="nicknameTitle" style="display:none" class="player-modal fixed inset-0 z-50 items-center justify-center bg-slate-900/60 p-4">
+    <form method="post" onsubmit="event.preventDefault(); submitNickname()" class="bg-white max-h-full overflow-y-auto rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-3">
+      <h3 id="nicknameTitle" class="text-lg font-bold">修改球友資料</h3>
+      <label for="nicknameInput" class="block text-sm font-semibold">新暱稱</label>
+      <input id="nicknameInput" required maxlength="32" autocomplete="nickname" class="w-full rounded border p-2">
+      <label for="nicknameLevel" class="block text-sm font-semibold">自評等級</label>
+      <select id="nicknameLevel" required class="w-full rounded border bg-white px-3 py-2 text-sm"></select>
+      <fieldset class="avatar-picker">
+        <legend>像素頭貼（64 款）</legend>
+        <div id="nicknameAvatars"></div>
+      </fieldset>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeNicknameEditor()" class="rounded border px-3 py-2 text-sm">取消</button>
+        <button type="submit" class="rounded bg-emerald-600 px-3 py-2 text-sm font-bold text-white">儲存資料</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="courtNameModal" role="dialog" aria-modal="true" aria-labelledby="courtNameTitle" style="display:none" class="fixed inset-0 z-50 items-center justify-center bg-slate-900/60 p-4">
+    <form method="post" onsubmit="event.preventDefault(); saveCourtName()" class="bg-white max-h-full overflow-y-auto rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-3">
+      <h3 id="courtNameTitle" class="text-lg font-bold">場地名稱</h3>
+      <p class="text-xs text-slate-600">留白會使用預設名稱。</p>
+      <label for="courtNameInput" class="block text-sm font-semibold">場地名稱</label>
+      <input id="courtNameInput" maxlength="32" class="w-full rounded border p-2">
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeCourtNameEditor()" class="rounded border px-3 py-2 text-sm">取消</button>
+        <button type="submit" class="rounded bg-emerald-600 px-3 py-2 text-sm font-bold text-white">儲存場地</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="matchModal" role="dialog" aria-modal="true" aria-labelledby="matchTitle" style="display:none" class="fixed inset-0 z-50 items-center justify-center bg-slate-900/60 p-4">
+    <div class="bg-white max-h-full overflow-y-auto rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+      <h3 id="matchTitle" class="font-bold text-lg">下一場</h3>
+      <p id="matchInfo" class="text-sm text-slate-600"></p>
+      <p id="closeCourtInfo" hidden class="text-sm text-slate-600">關閉後，場上與候場名單都會清空，球友可以重新選場地。若比賽未打完，可直接關閉。</p>
+      <div id="matchTeams" class="space-y-2">
+        <p class="text-sm">登記雙打戰績時，請選 A 隊兩位球友，其餘兩人為 B 隊。</p>
+        <div id="matchRoster" class="grid grid-cols-2 gap-2 text-sm"></div>
+        <label class="block text-sm">勝方
+          <select id="matchWinner" class="block w-full rounded border px-3 py-2">
+            <option value="">只累計場次</option><option value="A">A 隊</option><option value="B">B 隊</option>
+          </select>
+        </label>
+      </div>
+      <section id="matchPairing" class="match-pairing" aria-labelledby="matchPairingTitle" hidden>
+        <h4 id="matchPairingTitle" class="text-sm font-bold">下一場雙打配對</h4>
+        <p class="text-xs text-slate-600">候場四人可先分隊，候場為空可從休息區選人。公平配對優先照顧打得少、等得久的球友，按自評等級平衡兩隊。</p>
+        <div class="flex flex-wrap gap-2">
+          <button id="pairFairButton" type="button" onclick="previewFairPairing()">公平配對</button>
+          <button id="pairWaitingButton" type="button" onclick="previewPairing('waiting')">候場四人分隊</button>
+          <button id="pairIdleButton" type="button" onclick="previewPairing('idle')">休息區抽四人</button>
+        </div>
+        <p id="pairingDrawing" class="draw-result" role="status" hidden><span id="pairingDie" class="draw-icon" aria-hidden="true">⚄</span> <span id="pairingDrawingLabel"></span></p>
+        <p id="pairingNotice" class="pairing-notice" role="status"></p>
+        <div id="pairingPreview" class="space-y-2" hidden>
+          <p id="pairingModeLabel" class="text-xs font-bold"></p>
+          <div aria-live="polite" class="grid grid-cols-2 gap-2 text-sm">
+            <div><strong>A 隊</strong><p id="pairingTeamA"></p></div>
+            <div><strong>B 隊</strong><p id="pairingTeamB"></p></div>
+          </div>
+          <button type="button" onclick="clearPairing()">取消配對</button>
+        </div>
+      </section>
+      <div class="flex flex-wrap justify-end gap-2">
+        <button onclick="closeMatch()" class="px-4 py-2 border rounded-lg text-sm">取消</button>
+        <button id="matchFinishOnly" hidden onclick="submitMatch('finish')" class="px-4 py-2 border rounded-lg text-sm">只結束本場</button>
+        <button id="closeWithoutResult" hidden onclick="submitMatch('close-court', false)" class="px-4 py-2 border rounded-lg text-sm">直接關閉</button>
+        <button id="matchSubmit" onclick="submitMatch()" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-bold">確認換場</button>
+      </div>
+    </div>
+  </div>
+  <div id="resultsModal" role="dialog" aria-modal="true" aria-labelledby="resultsTitle" style="display:none" class="fixed inset-0 z-50 items-center justify-center bg-slate-900/60 p-4">
+    <div class="results-panel bg-white max-h-full overflow-y-auto rounded-2xl max-w-2xl w-full p-5 shadow-xl space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h3 id="resultsTitle" class="text-lg font-bold">更正勝負</h3>
+        <button type="button" onclick="closeResults()" class="border rounded-lg px-3 py-1 text-sm">關閉</button>
+      </div>
+      <form id="resultEditor" hidden onsubmit="event.preventDefault(); submitResultCorrection()" class="message-composer">
+        <p id="resultEditingLabel" class="font-bold"></p>
+        <label for="correctedWinner">正確勝方</label>
+        <select id="correctedWinner" required class="rounded border px-3 py-2 text-sm">
+          <option value="A">A 隊</option>
+          <option value="B">B 隊</option>
+        </select>
+        <label for="correctionReason">更正原因</label>
+        <input id="correctionReason" type="text" maxlength="160" required class="rounded border px-3 py-2 text-sm">
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="result-cancel" onclick="closeResultEditor()">取消</button>
+          <button type="submit">確認更正</button>
+        </div>
+      </form>
+      <p id="resultStatus" class="pairing-notice" role="status"></p>
+      <div id="resultList" class="space-y-2"></div>
+      <button id="resultMore" hidden type="button" onclick="loadMoreResults()" class="border rounded-lg px-3 py-2 text-sm">顯示更早場次</button>
+    </div>
+  </div>
+  <div id="myHistoryModal" role="dialog" aria-modal="true" aria-labelledby="myHistoryTitle" style="display:none" class="player-modal fixed inset-0 z-50 items-center justify-center bg-slate-900/60 p-4">
+    <div class="bg-white max-h-full overflow-y-auto rounded-2xl max-w-lg w-full p-5 shadow-xl space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h3 id="myHistoryTitle" class="text-lg font-bold">我的球局紀錄</h3>
+        <button type="button" onclick="hideEl('myHistoryModal')" class="border rounded-lg px-3 py-1 text-sm">關閉</button>
+      </div>
+      <div id="myHistoryContent" class="history-content"></div>
+    </div>
+  </div>
+  <div id="activityModal" role="dialog" aria-modal="true" aria-labelledby="activityTitle" style="display:none" class="fixed inset-0 z-50 items-center justify-center bg-slate-900/60 p-4">
+    <div class="bg-white max-h-full overflow-y-auto rounded-2xl max-w-2xl w-full p-5 shadow-xl space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h3 id="activityTitle" class="text-lg font-bold">操作紀錄</h3>
+        <button type="button" onclick="closeActivity()" class="border rounded-lg px-3 py-1 text-sm">關閉</button>
+      </div>
+      <div id="activityList" class="space-y-2"></div>
+      <button id="activityMore" hidden type="button" onclick="loadMoreActivity()" class="border rounded-lg px-3 py-2 text-sm">顯示更早紀錄</button>
+    </div>
+  </div>
+
+  <dialog id="playerRoundDialog" class="board-dialog" aria-labelledby="playerRoundTitle" aria-describedby="playerRoundHelp">
+    <h2 id="playerRoundTitle"></h2>
+    <p id="playerRoundHelp"></p>
+    <div id="playerRoundTeams" hidden>
+      <p id="playerRoundTeamNames"></p>
+      <div class="board-dialog-actions">
+        <button type="button" onclick="submitPlayerRound('A')">A 隊勝</button>
+        <button type="button" onclick="submitPlayerRound('B')">B 隊勝</button>
+      </div>
+    </div>
+    <div class="board-dialog-actions">
+      <button id="playerRoundCount" type="button" onclick="submitPlayerRound()">只計場次</button>
+      <form method="dialog"><button type="submit" autofocus>取消</button></form>
+    </div>
+  </dialog>
+<script src="/app.js" defer></script>
+  <dialog id="archivesDialog" class="board-dialog" aria-labelledby="archivesTitle">
+    <h2 id="archivesTitle">戰績備份</h2>
+    <p id="archiveStatus" role="status"></p>
+    <ul id="archiveList"></ul>
+    <section id="archiveDetails" hidden></section>
+    <div class="board-dialog-actions">
+      <button type="button" onclick="document.getElementById('archiveImport').click()">匯入備份</button>
+      <input id="archiveImport" type="file" accept=".json,application/json" hidden>
+      <button type="button" onclick="document.getElementById('archivesDialog').close()">關閉</button>
+    </div>
+  </dialog>
+  <script src="/archives.js" defer></script>
+</body>
+</html>

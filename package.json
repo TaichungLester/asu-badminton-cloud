@@ -1,0 +1,26 @@
+{
+  "name": "asu-badminton-cloud",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "cloudflare": {
+    "bindings": {
+      "ADMIN_KEY": {
+        "description": "設定自己的 4 位數管理 PIN，或使用至少 24 字元的隨機密鑰。"
+      }
+    }
+  },
+  "dependencies": {
+    "qrcode": "1.5.4"
+  },
+  "devDependencies": {
+    "wrangler": "4.165.0"
+  }
+}
