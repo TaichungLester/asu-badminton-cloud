@@ -63,6 +63,7 @@
         <button type="button" onclick="openArchives()" class="bg-indigo-600 px-3 py-1.5 rounded-lg text-xs font-bold">戰績備份</button>
         <button id="archiveSaveButton" hidden type="button" onclick="saveCurrentArchive()" class="bg-emerald-900 px-3 py-1.5 rounded-lg text-xs font-bold">存戰績到手機</button>
         <button id="activityButton" hidden onclick="openActivity()" class="bg-indigo-600 px-3 py-1.5 rounded-lg text-xs font-bold">操作紀錄</button>
+        <button id="feedbackInboxButton" hidden type="button" onclick="openFeedbackInbox()" class="bg-indigo-600 px-3 py-1.5 rounded-lg text-xs font-bold">回報管理</button>
         <button id="resultsButton" hidden type="button" onclick="openResults()" class="bg-indigo-600 px-3 py-1.5 rounded-lg text-xs font-bold">更正勝負</button>
         <button id="myHistoryButton" hidden type="button" onclick="openMyHistory()" class="bg-indigo-600 px-3 py-1.5 rounded-lg text-xs font-bold">我的球局紀錄</button>
         <div id="roomIdentity" class="flex flex-wrap items-center gap-1.5 bg-emerald-800 px-3 py-1.5 rounded-lg text-sm">
@@ -157,6 +158,10 @@
         </div>
       </div>
     </section>
+    <footer class="flex flex-wrap items-center gap-2 px-1 py-3">
+      <button type="button" onclick="openFeedback()" class="rounded border border-slate-300 px-3 py-2 text-sm">問題回報／改善建議</button>
+      <a href="https://deploy.workers.cloudflare.com/?url=https%3A%2F%2Fgithub.com%2FTaichungLester%2Fasu-badminton-cloud" target="_blank" rel="noopener" class="px-2 py-2 text-sm underline">自行部署球團版</a>
+    </footer>
   </main>
 
   <div id="playerFeedback" class="player-feedback" role="status" aria-atomic="true">
@@ -224,7 +229,7 @@
         <a id="qrUrlDisplay" class="text-xs text-emerald-700 underline break-all"></a>
         <p id="qrLocalNote" class="text-xs text-amber-800">本機預覽網址，只能在開發裝置上使用。</p>
         <a id="qrDeployLink" hidden href="https://deploy.workers.cloudflare.com/?url=https%3A%2F%2Fgithub.com%2FTaichungLester%2Fasu-badminton-cloud" target="_blank" rel="noopener" class="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-bold text-white hover:bg-emerald-800">前往 Cloudflare 一鍵部署</a>
-        <p id="qrDeployHelp" hidden class="text-xs text-slate-600">新團主用自己的 Cloudflare 帳號部署，並連接 GitHub 或 GitLab。部署完成就有自己的開局網址。</p>
+        <p id="qrDeployHelp" hidden class="text-xs text-slate-600">只需設定一次。登入 Cloudflare、連接 GitHub 或 GitLab，按部署後就能用自己的網址開局。</p>
       </div>
 
       <button id="qrCheckIn" hidden onclick="openCheckInModal(); closeQrModal();" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 rounded-lg text-sm shadow-sm transition">
@@ -428,7 +433,7 @@
       <form method="dialog"><button type="submit" autofocus>取消</button></form>
     </div>
   </dialog>
-<script src="/app.js" defer></script>
+  <script src="/app.js?v=feedback-1" defer></script>
   <dialog id="archivesDialog" class="board-dialog" aria-labelledby="archivesTitle">
     <h2 id="archivesTitle">戰績備份</h2>
     <p id="archiveStatus" role="status"></p>
@@ -441,5 +446,44 @@
     </div>
   </dialog>
   <script src="/archives.js" defer></script>
+  <dialog id="feedbackDialog" class="board-dialog" aria-labelledby="feedbackTitle">
+    <h2 id="feedbackTitle">問題回報／改善建議</h2>
+    <p>送給此球團的管理員。請勿填寫密碼或個人聯絡資料。</p>
+    <form id="feedbackForm" class="space-y-3">
+      <div>
+        <label for="feedbackKind" class="block text-sm">類型</label>
+        <select id="feedbackKind" name="kind" class="block w-full rounded border p-2">
+          <option value="problem">問題回報</option>
+          <option value="suggestion">改善建議</option>
+        </select>
+      </div>
+      <div>
+        <label for="feedbackMessage" class="block text-sm">內容</label>
+        <textarea id="feedbackMessage" name="message" required minlength="5" maxlength="1200" rows="4" class="block w-full rounded border p-2"></textarea>
+      </div>
+      <p id="feedbackStatus" role="status"></p>
+      <div class="board-dialog-actions">
+        <button type="submit">送出</button>
+        <button type="button" onclick="document.getElementById('feedbackDialog').close()">關閉</button>
+      </div>
+    </form>
+    <a class="inline-block mt-3 text-sm underline" href="https://github.com/TaichungLester/asu-badminton-cloud/issues" target="_blank" rel="noopener">向阿蘇專案提議（公開 GitHub）</a>
+  </dialog>
+  <dialog id="feedbackInbox" class="board-dialog" aria-labelledby="feedbackInboxTitle">
+    <h2 id="feedbackInboxTitle">回報管理</h2>
+    <label for="feedbackFilter" class="block text-sm">處理狀態</label>
+    <select id="feedbackFilter" class="block w-full rounded border p-2">
+        <option value="new">待處理</option>
+        <option value="review">處理中</option>
+        <option value="done">已完成</option>
+    </select>
+    <p id="feedbackInboxStatus" role="status"></p>
+    <ul id="feedbackRows" class="space-y-3"></ul>
+    <div class="board-dialog-actions">
+      <button id="feedbackMore" type="button" hidden>載入更多</button>
+      <button type="button" onclick="document.getElementById('feedbackInbox').close()">關閉</button>
+    </div>
+  </dialog>
+  <script src="/feedback.js" defer></script>
 </body>
 </html>

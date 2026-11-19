@@ -24,6 +24,14 @@ export function initializeStore(db) {
       scope TEXT PRIMARY KEY, count INTEGER NOT NULL, expires INTEGER NOT NULL
     ) STRICT;
     CREATE INDEX IF NOT EXISTS login_failures_expiry ON login_failures (expires);
+    CREATE TABLE IF NOT EXISTS feedback (
+      id INTEGER PRIMARY KEY, kind TEXT NOT NULL CHECK(kind IN ('problem','suggestion')),
+      body TEXT NOT NULL, created INTEGER NOT NULL, source TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'new' CHECK(status IN ('new','review','done'))
+    ) STRICT;
+    CREATE INDEX IF NOT EXISTS feedback_source_created ON feedback (source,created);
+    CREATE INDEX IF NOT EXISTS feedback_created ON feedback (created);
+    CREATE INDEX IF NOT EXISTS feedback_status_id ON feedback (status,id DESC);
     CREATE TABLE IF NOT EXISTS admin_sessions (hash TEXT PRIMARY KEY, expires INTEGER NOT NULL) STRICT;
     CREATE TABLE IF NOT EXISTS rooms (
       id TEXT PRIMARY KEY, max_players INTEGER NOT NULL, name TEXT NOT NULL DEFAULT '今日球局',
@@ -97,6 +105,33 @@ export function recordActivity(db, action, { room = null, actor = {}, detail = '
     .run(Date.now(), room, action, actor.admin ? 'admin' : 'player',
       actor.profile?.name ?? '', actor.admin && actor.adminToken ? digest(actor.adminToken).slice(0, 10) : actor.profile?.id ?? null,
       detail, Number(success));
+}
+
+export function submitFeedback(db, payload, source, now = Date.now()) {
+  requireThat(['problem','suggestion'].includes(payload.kind), 400, '請選擇回報類型。');
+  const message = typeof payload.message === 'string' ? payload.message.replace(/\r\n?/g, '\n').trim() : '';
+  requireThat(message.length >= 5 && message.length <= 1200 && !/[\u0000-\u0008\u000b-\u001f\u007f]/u.test(message),
+    400, '內容須為 5–1200 字，請移除控制字元。');
+  requireThat(db.prepare('SELECT COUNT(*) AS n FROM feedback WHERE source = ? AND created > ?')
+    .get(source, now - 60 * 60_000).n < 5 &&
+    db.prepare('SELECT COUNT(*) AS n FROM feedback WHERE created > ?').get(now - 60 * 60_000).n < 100,
+    429, '回報次數過多，請稍後再試。');
+  return db.prepare('INSERT INTO feedback (kind,body,created,source) VALUES (?,?,?,?) RETURNING id')
+    .get(payload.kind, message, now, source);
+}
+
+export function listFeedback(db, status, before) {
+  requireThat(['new','review','done'].includes(status), 400, '回報狀態無效。');
+  const rows = db.prepare(`SELECT id,kind,body,created,status FROM feedback WHERE status=? AND id < ?
+    ORDER BY id DESC LIMIT 21`).all(status, before ?? Number.MAX_SAFE_INTEGER);
+  return { rows: rows.slice(0,20), next: rows.length > 20 ? rows[19].id : null };
+}
+
+export function changeFeedbackStatus(db, id, status) {
+  requireThat(['new','review','done'].includes(status), 400, '回報狀態無效。');
+  const row = db.prepare('UPDATE feedback SET status=? WHERE id=? RETURNING id,status').get(status, id);
+  requireThat(row, 404, '找不到這筆回報。');
+  return row;
 }
 
 export function listActivity(db, before) {

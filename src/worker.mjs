@@ -4,7 +4,8 @@ import QRCode from 'qrcode';
 import {
   HttpError, requireThat, initializeStore, token, digest, createRoom, getRoom, getState, changeRoom,
   applyPendingRound, removePendingRound, describeRoomChange, recordActivity, listActivity, listResults,
-  getRecordedResult, correctResult, playerHistory, previewFairPairing, playerRoomActions
+  getRecordedResult, correctResult, playerHistory, previewFairPairing, playerRoomActions,
+  submitFeedback, listFeedback, changeFeedbackStatus
 } from './store.mjs';
 
 const roomPage = /^\/s\/[a-f0-9]{24}\/?$/;
@@ -238,6 +239,10 @@ export class Team extends DurableObject {
 
     if (path === '/api/active' && read) return json(db.prepare('SELECT id FROM rooms WHERE ended IS NULL').get() ?? {});
     if (path === '/api/qr' && read) return this.qr(url.origin + '/');
+    if (path === '/api/feedback' && !read) {
+      const source = digest(request.headers.get('CF-Connecting-IP') ?? 'unknown');
+      return json(this.ctx.storage.transactionSync(() => submitFeedback(db, payload, source)), 201);
+    }
     if (path === '/api/admin/status' && read) return json({ admin: actor.admin, publicOrigin: url.origin, hasPlayer: Boolean(actor.profile) });
     if (path === '/api/admin/login' && !read) return this.login(request, url, payload);
     if (path === '/api/admin/logout' && !read) {
@@ -261,6 +266,13 @@ export class Team extends DurableObject {
       if (path === '/api/admin/archives' && read) {
         return json(db.prepare('SELECT id,name,created,ended FROM rooms WHERE ended IS NOT NULL ORDER BY ended DESC').all());
       }
+      if (path === '/api/admin/feedback' && read) {
+        const before = url.searchParams.has('before') ? Number(url.searchParams.get('before')) : null;
+        requireThat(before === null || (Number.isSafeInteger(before) && before > 0), 400, '回報頁碼無效。');
+        return json(listFeedback(db, url.searchParams.get('status') ?? 'new', before));
+      }
+      const feedbackId = Number(path.match(/^\/api\/admin\/feedback\/([1-9]\d*)$/)?.[1]);
+      if (!read && Number.isSafeInteger(feedbackId)) return json(changeFeedbackStatus(db, feedbackId, payload.status));
       if (read && ['/api/admin/results', '/api/admin/activity'].includes(path)) {
         const before = url.searchParams.has('before') ? Number(url.searchParams.get('before')) : null;
         requireThat(before === null || (Number.isSafeInteger(before) && before > 0), 400, '紀錄頁碼無效。');

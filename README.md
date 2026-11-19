@@ -36,6 +36,10 @@ npx wrangler secret put ADMIN_KEY
 
 每份部署同一時間可開一局。這版提供看板上場提醒，鎖屏推播和邀約通訊錄仍由原版提供。
 
+## 回報問題或提出建議
+
+球友可在頁面下方選「問題回報／改善建議」。送出後會取得回報編號。團主在「回報管理」查看內容，可標為待處理、處理中或已完成。回報只存於這個部署的球團，阿蘇專案的通用問題可以另到 [公開 GitHub Issues](https://github.com/TaichungLester/asu-badminton-cloud/issues) 提出。
+
 ## 本機開發
 
 將 `.dev.vars.example` 複製為 `.dev.vars`，填入只用於開發的管理密鑰，再執行 `npm run dev`。資料存於 Wrangler 的本機開發環境。執行 `npx wrangler deploy --dry-run` 可檢查部署打包。

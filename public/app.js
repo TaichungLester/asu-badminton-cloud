@@ -1049,10 +1049,12 @@ function render() {
   el('adminButton').textContent = isAdmin ? '管理員登出' : '管理員登入';
   el('archiveSaveButton').hidden = !(isAdmin && roomId && ended);
   el('activityButton').hidden = !isAdmin;
+  el('feedbackInboxButton').hidden = !isAdmin;
   el('resultsButton').hidden = !isAdmin;
   el('myHistoryButton').hidden = !hasPlayer;
   if (!hasPlayer) hideEl('myHistoryModal');
   if (!isAdmin) {
+    if (el('feedbackInbox').open) el('feedbackInbox').close();
     closeResults();
     closeActivity();
     closeMatch();
