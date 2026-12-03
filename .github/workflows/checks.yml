@@ -1,0 +1,28 @@
+name: checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Syntax and deploy dry run
+    runs-on: ubuntu-24.04
+    env:
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: JavaScript syntax
+        run: for f in src/*.mjs public/*.js; do node --check "$f"; done
+      - name: Bundle the Worker without deploying (no Cloudflare account needed)
+        run: npx wrangler deploy --dry-run --outdir dist

@@ -43,3 +43,7 @@ npx wrangler secret put ADMIN_KEY
 ## 本機開發
 
 將 `.dev.vars.example` 複製為 `.dev.vars`，填入只用於開發的管理密鑰，再執行 `npm run dev`。資料存於 Wrangler 的本機開發環境。執行 `npx wrangler deploy --dry-run` 可檢查部署打包。
+
+## 與自架版的關係
+
+本專案衍生自團主自用的自架版（Node.js，未公開）。`public/` 下的球場圖、Q 版人物圖、`ocean.css` 與 `pixel-court.css` 兩邊保持一致，修改時請一併同步到自架版。部署程式必須留在本 repo 根目錄，一鍵部署按鈕與 `public/deploy-qr.svg` 都指向這個網址。
